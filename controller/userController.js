@@ -71,12 +71,6 @@ const updateUser = async (req, res) => {
   try {
     const { name, email, title, bio, location } = req.body;
 
-    // Find the owner profile (there is only one)
-    const existing = await User.findOne();
-    if (!existing) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
     const updateData = {};
     if (name     !== undefined) updateData.name     = name;
     if (email    !== undefined) updateData.email    = email;
@@ -93,11 +87,16 @@ const updateUser = async (req, res) => {
       updateData.resume = req.files.resume[0].path;
     }
 
-    const updatedUser = await User.findByIdAndUpdate(
-      existing._id,
+    // Single DB round-trip: find the first doc and update atomically
+    const updatedUser = await User.findOneAndUpdate(
+      {},
       updateData,
       { new: true, runValidators: true }
     );
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
 
     res.status(200).json({
       message: "Profile updated successfully",

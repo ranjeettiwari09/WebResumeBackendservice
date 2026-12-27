@@ -22,7 +22,7 @@ const createProject = async (req, res) => {
 
 const getProjects = async (req, res) => {
   try {
-    const projects = await Project.find();
+    const projects = await Project.find().sort({ createdAt: -1 });;
     res.status(200).json(projects);
   } catch (error) {
     res.status(500).json({ error: "Failed to retrieve projects" });

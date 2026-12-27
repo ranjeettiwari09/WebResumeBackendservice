@@ -28,6 +28,9 @@ const experienceRoutes = require('./Routes/experienceRoutes');
 const messageRoutes    = require('./Routes/messageRoutes');
 const otpRoutes        = require('./Routes/otpRoutes');
 
+// ─── Health / keep-alive endpoint (prevents Render free-tier cold starts) ────
+app.get('/health', (_req, res) => res.json({ status: 'ok', ts: Date.now() }));
+
 app.use('/api/profile',    ProfileRouter);
 app.use('/api/projects',   projectRoutes);
 app.use('/api/skills',     skillRoutes);

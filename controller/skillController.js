@@ -19,7 +19,7 @@ const createSkill = async (req, res) => {
 
 const getSkills = async (req, res) => {
   try {
-    const skills = await Skills.find();
+    const skills = await Skills.find().sort({ createdAt: -1 });;
     res.status(200).json(skills);
   } catch (error) {
     res.status(500).json({ error: "Failed to retrieve skills" });
