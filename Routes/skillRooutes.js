@@ -9,6 +9,7 @@ router.get("/:id", skillController.getSkillById);
 
 // OWNER ONLY — OTP session required
 router.post("/", otpProtected, skillController.createSkill);
+router.put("/reorder", otpProtected, skillController.reorderSkills);
 router.put("/:id", otpProtected, skillController.updateSkill);
 router.delete("/:id", otpProtected, skillController.deleteSkill);
 

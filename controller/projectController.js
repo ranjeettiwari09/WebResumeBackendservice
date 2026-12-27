@@ -11,8 +11,20 @@ const createProject = async (req, res) => {
       imageVedio,
       description,
       title,
+      order: 1,
     });
 
+    const existingProjects = await Project.find().sort({ order: 1, createdAt: -1 }).select("_id").lean();
+    if (existingProjects.length > 0) {
+      await Project.bulkWrite(
+        existingProjects.map((existingProject, index) => ({
+          updateOne: {
+            filter: { _id: existingProject._id },
+            update: { $set: { order: index + 2 } },
+          },
+        })),
+      );
+    }
     await project.save();
     res.status(201).json(project);
   } catch (error) {
@@ -22,7 +34,7 @@ const createProject = async (req, res) => {
 
 const getProjects = async (req, res) => {
   try {
-    const projects = await Project.find().sort({ createdAt: -1 });;
+    const projects = await Project.find().sort({ order: 1, createdAt: -1 });
     res.status(200).json(projects);
   } catch (error) {
     res.status(500).json({ error: "Failed to retrieve projects" });
@@ -78,6 +90,37 @@ const updateProject = async (req, res) => {
   }
 };
 
+const reorderProjects = async (req, res) => {
+  try {
+    const { orderedIds } = req.body;
+    if (
+      !Array.isArray(orderedIds) ||
+      orderedIds.some((id) => !mongoose.Types.ObjectId.isValid(id)) ||
+      new Set(orderedIds).size !== orderedIds.length
+    ) {
+      return res.status(400).json({ error: "Invalid project order" });
+    }
+
+    const projectCount = await Project.countDocuments();
+    const matchingCount = await Project.countDocuments({ _id: { $in: orderedIds } });
+    if (projectCount !== orderedIds.length || matchingCount !== orderedIds.length) {
+      return res.status(400).json({ error: "Project order must include every project" });
+    }
+
+    await Project.bulkWrite(
+      orderedIds.map((id, index) => ({
+        updateOne: {
+          filter: { _id: id },
+          update: { $set: { order: index + 1 } },
+        },
+      })),
+    );
+    res.status(200).json({ message: "Project order saved successfully" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to save project order" });
+  }
+};
+
 const deleteProject = async (req, res) => {
   try {
     const { id } = req.params;
@@ -103,5 +146,6 @@ module.exports = {
   getProjects,
   getProjectById,
   updateProject,
+  reorderProjects,
   deleteProject,
 };
